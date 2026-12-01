@@ -24,9 +24,11 @@ public readonly ref struct ReadOnlySpan2D<T>
 		}
 	}
 
-	//public ReadOnlySpan<T> this[int y] => Data.Slice(y * Width, Width);
-
-	public T this[int x, int y] => Data[y * Width + x];
+	/// <summary>
+	/// Gets the element at the given column and row.
+	/// </summary>
+	/// <exception cref="IndexOutOfRangeException">Either coordinate is outside the span.</exception>
+	public T this[int x, int y] => Data[Span2D<T>.GetIndex(x, y, Width, Height)];
 
 	public static explicit operator ReadOnlySpan2D<T>(T[] array) => new(array, array.Length, 1);
 
