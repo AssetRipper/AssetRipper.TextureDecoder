@@ -16,14 +16,15 @@ namespace AssetRipper.TextureDecoder.Yuy2
 		/// <typeparam name="TOutputColor">The <see cref="IColor{T}"/> type used for each pixel.</typeparam>
 		/// <typeparam name="TOutputChannelValue">The channel type used in <typeparamref name="TOutputColor"/>.</typeparam>
 		/// <param name="input">Input buffer containing the compressed image.</param>
-		/// <param name="width">Pixel width of the image.</param>
-		/// <param name="height">Pixel height of the image.</param>
+		/// <param name="width">Nonnegative, even pixel width of the image.</param>
+		/// <param name="height">Nonnegative pixel height of the image.</param>
 		/// <param name="output">An output buffer. Must be at least width * height * pixelSize.</param>
 		/// <returns>Number of bytes read from <paramref name="input"/></returns>
 		public static int DecompressYUY2<TOutputColor, TOutputChannelValue>(ReadOnlySpan<byte> input, int width, int height, out byte[] output)
 			where TOutputChannelValue : unmanaged
 			where TOutputColor : unmanaged, IColor<TOutputChannelValue>
 		{
+			ValidateDimensions(width, height);
 			output = new byte[width * height * Unsafe.SizeOf<TOutputColor>()];
 			return DecompressYUY2<TOutputColor, TOutputChannelValue>(input, width, height, output);
 		}
@@ -35,8 +36,8 @@ namespace AssetRipper.TextureDecoder.Yuy2
 		/// <typeparam name="TOutputColor">The <see cref="IColor{T}"/> type used for each pixel.</typeparam>
 		/// <typeparam name="TOutputChannelValue">The channel type used in <typeparamref name="TOutputColor"/>.</typeparam>
 		/// <param name="input">Input buffer containing the compressed image.</param>
-		/// <param name="width">Pixel width of the image.</param>
-		/// <param name="height">Pixel height of the image.</param>
+		/// <param name="width">Nonnegative, even pixel width of the image.</param>
+		/// <param name="height">Nonnegative pixel height of the image.</param>
 		/// <param name="output">An output buffer. Must be at least width * height * pixelSize.</param>
 		/// <returns>Number of bytes read from <paramref name="input"/></returns>
 		public static int DecompressYUY2<TOutputColor, TOutputChannelValue>(ReadOnlySpan<byte> input, int width, int height, Span<byte> output)
@@ -54,14 +55,15 @@ namespace AssetRipper.TextureDecoder.Yuy2
 		/// <typeparam name="TOutputColor">The <see cref="IColor{T}"/> type used for each pixel.</typeparam>
 		/// <typeparam name="TOutputChannelValue">The channel type used in <typeparamref name="TOutputColor"/>.</typeparam>
 		/// <param name="input">Input buffer containing the compressed image.</param>
-		/// <param name="width">Pixel width of the image.</param>
-		/// <param name="height">Pixel height of the image.</param>
+		/// <param name="width">Nonnegative, even pixel width of the image.</param>
+		/// <param name="height">Nonnegative pixel height of the image.</param>
 		/// <param name="output">An output buffer. Must be at least width * height.</param>
 		/// <returns>Number of bytes read from <paramref name="input"/></returns>
 		public static int DecompressYUY2<TOutputColor, TOutputChannelValue>(ReadOnlySpan<byte> input, int width, int height, Span<TOutputColor> output)
 			where TOutputChannelValue : unmanaged
 			where TOutputColor : unmanaged, IColor<TOutputChannelValue>
 		{
+			ValidateDimensions(width, height);
 			ThrowHelper.ThrowIfNotEnoughSpace(output.Length, width * height);
 
 			int p = 0;
@@ -110,6 +112,16 @@ namespace AssetRipper.TextureDecoder.Yuy2
 				double g = double.Clamp(y - (0.114 * 1.772 / 0.587) * cb - (0.299 * 1.402 / 0.587) * cr, 0, 1);
 				double b = double.Clamp(y + 1.772 * cb, 0, 1);
 				color.SetConvertedChannels<TOutputColor, TOutputChannelValue, double>(r, g, b);
+			}
+		}
+
+		private static void ValidateDimensions(int width, int height)
+		{
+			ArgumentOutOfRangeException.ThrowIfNegative(width);
+			ArgumentOutOfRangeException.ThrowIfNegative(height);
+			if ((width & 1) != 0)
+			{
+				throw new ArgumentOutOfRangeException(nameof(width), width, "YUY2 requires an even pixel width.");
 			}
 		}
 

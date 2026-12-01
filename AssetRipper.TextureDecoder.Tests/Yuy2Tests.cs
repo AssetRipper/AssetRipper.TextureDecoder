@@ -9,6 +9,21 @@ namespace AssetRipper.TextureDecoder.Tests
 		private const int TestImageWidth = 256;
 		private const int TestImageHeight = 256;
 
+		[TestCase(3, 2, "width")]
+		[TestCase(-2, 0, "width")]
+		[TestCase(0, -2, "height")]
+		public void RejectsInvalidDimensionsBeforeWritingOutput(int width, int height, string parameter)
+		{
+			byte[] input = new byte[12];
+			byte[] output = new byte[24];
+
+			Assert.That(() => Yuy2Decoder.DecompressYUY2<ColorRGBA<byte>, byte>(input, width, height, output),
+				Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo(parameter));
+			Assert.That(output, Is.All.Zero);
+			Assert.That(() => Yuy2Decoder.DecompressYUY2<ColorRGBA<byte>, byte>(input, width, height, out _),
+				Throws.TypeOf<ArgumentOutOfRangeException>().With.Property("ParamName").EqualTo(parameter));
+		}
+
 		[Test]
 		public void PreservesByteOutputAndHighPrecisionGrayscale()
 		{
