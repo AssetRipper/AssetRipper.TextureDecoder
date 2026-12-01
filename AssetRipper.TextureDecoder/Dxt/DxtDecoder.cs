@@ -4,6 +4,8 @@ using System.Buffers.Binary;
 
 namespace AssetRipper.TextureDecoder.Dxt
 {
+	/// <summary>Decodes DXT1, DXT3, and DXT5 textures.</summary>
+	/// <remarks>DXT1 decodes the fourth palette entry in three-color mode as transparent black.</remarks>
 	public static class DxtDecoder
 	{
 		/// <summary>
@@ -82,7 +84,7 @@ namespace AssetRipper.TextureDecoder.Dxt
 					else
 					{
 						colors[2].SetConvertedChannels<TOutputColor, TOutputChannelValue, byte>((byte)((r0 + r1) / 2), (byte)((g0 + g1) / 2), (byte)((b0 + b1) / 2));
-						colors[3].SetBlack<TOutputColor, TOutputChannelValue>();
+						colors[3].SetTransparentBlack<TOutputColor, TOutputChannelValue>();
 					}
 
 					uint d = ToUInt32(input, offset + 4);
@@ -174,23 +176,7 @@ namespace AssetRipper.TextureDecoder.Dxt
 						alphas[i * 4 + 3] = (byte)(((alpha >> 12) & 0xF) * 0x11);
 					}
 
-					int q0 = input[offset + 8] | input[offset + 9] << 8;
-					int q1 = input[offset + 10] | input[offset + 11] << 8;
-					Rgb565(q0, out byte r0, out byte g0, out byte b0);
-					Rgb565(q1, out byte r1, out byte g1, out byte b1);
-					colors[0] = new ColorRGB<byte>(r0, g0, b0);
-					colors[1] = new ColorRGB<byte>(r1, g1, b1);
-					if (q0 > q1)
-					{
-						colors[2] = new ColorRGB<byte>((byte)((r0 * 2 + r1) / 3), (byte)((g0 * 2 + g1) / 3), (byte)((b0 * 2 + b1) / 3));
-						colors[3] = new ColorRGB<byte>((byte)((r0 + r1 * 2) / 3), (byte)((g0 + g1 * 2) / 3), (byte)((b0 + b1 * 2) / 3));
-					}
-					else
-					{
-						colors[2] = new ColorRGB<byte>((byte)((r0 + r1) / 2), (byte)((g0 + g1) / 2), (byte)((b0 + b1) / 2));
-						colors[3].SetBlack<ColorRGB<byte>, byte>();
-					}
-
+					DecodeFourColorPalette(input.Slice(offset + 8, 4), colors);
 					uint d = ToUInt32(input, offset + 12);
 					for (int i = 0; i < 16; i++, d >>= 2)
 					{
@@ -294,23 +280,7 @@ namespace AssetRipper.TextureDecoder.Dxt
 						alphas[7] = byte.MaxValue;
 					}
 
-					int q0 = input[offset + 8] | input[offset + 9] << 8;
-					int q1 = input[offset + 10] | input[offset + 11] << 8;
-					Rgb565(q0, out byte r0, out byte g0, out byte b0);
-					Rgb565(q1, out byte r1, out byte g1, out byte b1);
-					colors[0] = new ColorRGB<byte>(r0, g0, b0);
-					colors[1] = new ColorRGB<byte>(r1, g1, b1);
-					if (q0 > q1)
-					{
-						colors[2] = new ColorRGB<byte>((byte)((r0 * 2 + r1) / 3), (byte)((g0 * 2 + g1) / 3), (byte)((b0 * 2 + b1) / 3));
-						colors[3] = new ColorRGB<byte>((byte)((r0 + r1 * 2) / 3), (byte)((g0 + g1 * 2) / 3), (byte)((b0 + b1 * 2) / 3));
-					}
-					else
-					{
-						colors[2] = new ColorRGB<byte>((byte)((r0 + r1) / 2), (byte)((g0 + g1) / 2), (byte)((b0 + b1) / 2));
-						colors[3].SetBlack<ColorRGB<byte>, byte>();
-					}
-
+					DecodeFourColorPalette(input.Slice(offset + 8, 4), colors);
 					ulong da = ToUInt64(input, offset) >> 16;
 					uint dc = ToUInt32(input, offset + 12);
 					for (int i = 0; i < 16; i++, da >>= 3, dc >>= 2)
@@ -327,6 +297,17 @@ namespace AssetRipper.TextureDecoder.Dxt
 			}
 
 			return offset;
+		}
+
+		private static void DecodeFourColorPalette(ReadOnlySpan<byte> endpoints, Span<ColorRGB<byte>> colors)
+		{
+			// DXT3 and DXT5 always use four colors; their alpha is encoded separately.
+			Rgb565(BinaryPrimitives.ReadUInt16LittleEndian(endpoints), out byte r0, out byte g0, out byte b0);
+			Rgb565(BinaryPrimitives.ReadUInt16LittleEndian(endpoints[2..]), out byte r1, out byte g1, out byte b1);
+			colors[0] = new ColorRGB<byte>(r0, g0, b0);
+			colors[1] = new ColorRGB<byte>(r1, g1, b1);
+			colors[2] = new ColorRGB<byte>((byte)((r0 * 2 + r1) / 3), (byte)((g0 * 2 + g1) / 3), (byte)((b0 * 2 + b1) / 3));
+			colors[3] = new ColorRGB<byte>((byte)((r0 + r1 * 2) / 3), (byte)((g0 + g1 * 2) / 3), (byte)((b0 + b1 * 2) / 3));
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

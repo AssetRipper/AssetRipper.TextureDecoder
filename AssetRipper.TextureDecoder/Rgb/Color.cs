@@ -17,6 +17,18 @@ public static class Color
 	}
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+	internal static void SetTransparentBlack<TThis, TThisChannel>(this ref TThis color)
+		where TThisChannel : unmanaged
+		where TThis : unmanaged, IColor<TThisChannel>
+	{
+		color.SetChannels(
+			NumericConversion.GetMinimumValue<TThisChannel>(),
+			NumericConversion.GetMinimumValue<TThisChannel>(),
+			NumericConversion.GetMinimumValue<TThisChannel>(),
+			NumericConversion.GetMinimumValue<TThisChannel>());
+	}
+
+	[MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
 	internal static void SetWhite<TThis, TThisChannel>(this ref TThis color)
 		where TThisChannel : unmanaged
 		where TThis : unmanaged, IColor<TThisChannel>
